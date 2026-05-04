@@ -1,0 +1,127 @@
+---
+title: "Barpedia configuration reference for developers"
+description: "Reference for environment variables and Django settings that control Barpedia's behaviour in local development and production environments."
+---
+
+Barpedia's runtime behaviour is controlled by a combination of environment variables (read from a `.env` file via `python-dotenv`) and values defined in `barpedia/settings.py`. This page documents each configurable option and what you need to change before deploying to production.
+
+## Environment variables
+
+Barpedia reads environment variables at startup using `load_dotenv()`. Create a `.env` file in the project root to define them locally.
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | Full PostgreSQL connection string used to configure the database backend. |
+
+### DATABASE_URL format
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DBNAME"
+```
+
+Optional query parameters are supported. For example, to require SSL:
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require&channel_binding=require"
+```
+
+`settings.py` parses this URL with Python's `urllib.parse.urlparse` and populates the `DATABASES['default']` dictionary directly. The port is always fixed to `5432`.
+
+## Django settings
+
+These settings live in `barpedia/settings.py`. Adjust them as described for your environment.
+
+### SECRET_KEY
+
+<Warning>
+  The repository contains a hardcoded `SECRET_KEY` value:
+
+  ```python
+  SECRET_KEY = 'django-insecure-xe_wuo-gcw1y94p88=ads@b6)5qh=ui)!ij3l^&h=2a%#a)ylr'
+  ```
+
+  This key is public and must never be used in production. Generate a new secret key and load it from an environment variable before deploying:
+
+  ```python
+  SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
+  ```
+
+  Add `DJANGO_SECRET_KEY` to your `.env` file (locally) or your hosting platform's secret management system.
+</Warning>
+
+### DEBUG
+
+Controls Django's debug mode. The repository default is `False`.
+
+```python
+DEBUG = False   # repository default — production-safe but hides errors locally
+```
+
+Set to `True` for local development so that Django shows full error tracebacks in the browser:
+
+```python
+DEBUG = True
+```
+
+Always deploy with `DEBUG = False`. Running with `DEBUG = True` in production exposes internal stack traces and settings to anyone who triggers an error.
+
+### ALLOWED_HOSTS
+
+Controls which hostnames Django will serve. The repository default is `['*']`, which accepts requests from any host.
+
+```python
+ALLOWED_HOSTS = ['*']   # repository default
+```
+
+In production, restrict this to your actual domain(s):
+
+```python
+ALLOWED_HOSTS = ['barpedia.example.com']
+```
+
+### LANGUAGE_CODE
+
+Sets the language used by Django's built-in strings (admin labels, form validation messages, etc.). Defaults to `'es'` (Spanish).
+
+```python
+LANGUAGE_CODE = 'es'
+```
+
+Change this if your deployment targets a different locale. See [Django's language code list](https://docs.djangoproject.com/en/stable/topics/i18n/) for valid values.
+
+### STATIC_ROOT and STATICFILES_DIRS
+
+`collectstatic` copies files from the directories listed in `STATICFILES_DIRS` into `STATIC_ROOT`:
+
+```python
+STATIC_ROOT = BASE_DIR / 'productionfiles'   # output directory for collectstatic
+STATICFILES_DIRS = [BASE_DIR / 'static']     # source directories
+STATIC_URL = 'static/'
+```
+
+`whitenoise.middleware.WhiteNoiseMiddleware` serves files from `STATIC_ROOT` at the `STATIC_URL` prefix. Run `python manage.py collectstatic` whenever static assets change.
+
+### MEDIA_ROOT and MEDIA_URL
+
+Uploaded images (beverage game assets and cocktail final images) are stored under `MEDIA_ROOT`:
+
+```python
+MEDIA_URL  = '/media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+```
+
+In production, serve the `media/` directory with your web server or a storage backend. Django's development server serves media files automatically, but this is not suitable for production.
+
+## Django admin panel
+
+The admin panel is accessible at `/admin/` using the superuser account you created during setup.
+
+Three models are registered in the admin:
+
+| Model | Admin columns displayed |
+|---|---|
+| `Cocteles` | `id_coctel`, `nombre`, `precio_venta` |
+| `Bebidas` | `id_bebida`, `nombre`, `id_tipo`, `volumen_botella_ml` |
+| `Tipo` | `id_tipo`, `nombre`, `es_alcoholico` |
+
+Use the admin panel to add and manage cocktail and beverage records after deploying. The `Tipo` model is unmanaged (Django does not create its table), so entries must already exist in the database before you reference them through `Bebidas`. See [Database setup](/deployment/database) for details.

@@ -1,0 +1,54 @@
+---
+title: "Barpedia: A Django Cocktail Encyclopedia Web App"
+description: "Explore what Barpedia offers — cocktail recipes, beverage catalogs, glassware guides, bar terminology, and an interactive Phaser.js mixology game."
+---
+
+Barpedia is a cocktail encyclopedia built with Django 6 and PostgreSQL. It brings together recipes, ingredients, glassware references, bar terminology, and a browser-based mixology simulation game into a single, cohesive platform. Whether you are a casual cocktail enthusiast, a working bartender, or a student of mixology, Barpedia is designed to be your go-to reference at every level of expertise.
+
+## What Barpedia covers
+
+The application is organized into five main areas, each backed by a live PostgreSQL database and served through Django views:
+
+- **Cocktails** — full recipes with ingredient quantities in milliliters and step-by-step preparation instructions
+- **Beverages** — a catalog of alcoholic and non-alcoholic ingredients with stock and type information
+- **Glassware** — a reference guide matching the right vessel to any drink
+- **Glossary** — bar terminology defined clearly and concisely
+- **Game** — an interactive mixology simulator where you drag, measure, and pour ingredients to recreate cocktails and earn ranked scores
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Web framework | Django 6.0.4 |
+| Database | PostgreSQL (via psycopg2-binary and dj-database-url) |
+| Static files | WhiteNoise |
+| Image handling | Pillow |
+| Game engine | Phaser.js |
+
+The game communicates with the Django backend through a small REST API that serves ingredient data, available cocktail lists, and cocktail validation — all protected by Django's built-in authentication system.
+
+## Who Barpedia is for
+
+- **Cocktail enthusiasts** who want accurate recipes and ingredient information in one place
+- **Bartenders** who need a fast reference for recipes, glassware, and terminology during service
+- **Mixology students** who want to learn technique through hands-on practice with the game
+
+## Explore Barpedia
+
+<CardGroup cols={2}>
+  <Card title="Cocktail encyclopedia" icon="martini-glass" href="/features/cocktails">
+    Browse the full cocktail catalog. Each entry includes ingredients with precise measurements and complete preparation steps.
+  </Card>
+  <Card title="Beverages catalog" icon="bottle-water" href="/features/beverages">
+    Explore alcoholic and non-alcoholic beverages. Filter by type and view stock availability and detailed descriptions.
+  </Card>
+  <Card title="Glassware guide" icon="wine-glass" href="/features/glassware">
+    Match every cocktail to the correct glass. Understand the role each vessel plays in presentation and taste.
+  </Card>
+  <Card title="Bar glossary" icon="book" href="/features/glossary">
+    Look up bar terminology from muddling to flambé. A reference for learners and professionals alike.
+  </Card>
+  <Card title="Mixology game" icon="gamepad" href="/game/overview">
+    Put your knowledge to the test. Drag ingredients, measure with the jigger, and earn ranks from C up to S.
+  </Card>
+</CardGroup>

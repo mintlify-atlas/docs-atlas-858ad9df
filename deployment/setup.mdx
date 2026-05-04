@@ -1,0 +1,137 @@
+---
+title: "Local development setup for Barpedia"
+description: "Clone Barpedia, install its Python dependencies, configure a PostgreSQL connection, run migrations, and start the Django development server step by step."
+---
+
+This guide walks you through setting up Barpedia on your local machine. You will install the required dependencies, connect to a PostgreSQL database, and start the development server. Follow each step in order.
+
+<Note>
+  Barpedia's interface language is set to Spanish (`LANGUAGE_CODE = 'es'` in `settings.py`). Django admin labels, form validation messages, and built-in UI strings will appear in Spanish by default.
+</Note>
+
+## Prerequisites
+
+Before you start, make sure you have the following installed:
+
+- **Python 3.10 or later** — Barpedia depends on Django 6.0.4, which requires Python 3.10+.
+- **PostgreSQL** — The app uses PostgreSQL as its only supported database backend. You need a running instance and credentials before proceeding.
+- **Git** — Required to clone the repository.
+
+## Setup steps
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the Barpedia repository from GitHub and enter the project directory.
+
+    ```bash
+    git clone https://github.com/Alejandro-d-r/Barpedia.git
+    cd Barpedia
+    ```
+  </Step>
+
+  <Step title="Create and activate a virtual environment">
+    Create an isolated Python environment so that Barpedia's dependencies do not conflict with other projects on your machine.
+
+    ```bash
+    python -m venv venv
+    ```
+
+    Activate the environment:
+
+    ```bash
+    # macOS / Linux
+    source venv/bin/activate
+
+    # Windows (Command Prompt)
+    venv\Scripts\activate.bat
+
+    # Windows (PowerShell)
+    venv\Scripts\Activate.ps1
+    ```
+
+    Your shell prompt should now show `(venv)` to confirm the environment is active.
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all required packages from `requirements.txt`:
+
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+    This installs Django 6.0.4, `psycopg2-binary` for PostgreSQL, `whitenoise` for static files, `Pillow` for image uploads, and the other listed packages.
+  </Step>
+
+  <Step title="Create the .env file">
+    Barpedia reads database credentials from a `DATABASE_URL` environment variable. Create a `.env` file in the project root (next to `manage.py`) with your PostgreSQL connection string:
+
+    ```env
+    DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DBNAME"
+    ```
+
+    Replace `USER`, `PASSWORD`, `HOST`, and `DBNAME` with your actual PostgreSQL credentials. If your database requires SSL, append query parameters as needed:
+
+    ```env
+    DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require"
+    ```
+
+    <Tip>
+      Never commit your `.env` file to version control. Make sure `.env` is listed in `.gitignore`.
+    </Tip>
+  </Step>
+
+  <Step title="Enable debug mode for local development">
+    Open `barpedia/settings.py` and set `DEBUG` to `True` for local development. The default value in the repository is `False` (production mode), which suppresses error details and may interfere with local troubleshooting.
+
+    ```python
+    DEBUG = True
+    ```
+
+    Revert this to `False` before deploying to any non-local environment.
+  </Step>
+
+  <Step title="Run database migrations">
+    Apply Django migrations to create the managed database tables (`bebidas`, `cocteles`, `progreso_usuario`):
+
+    ```bash
+    python manage.py migrate
+    ```
+
+    See [Database setup](/deployment/database) for important notes on unmanaged tables (`tipo`, `receta_coctel`) that must already exist in your PostgreSQL database.
+  </Step>
+
+  <Step title="Create a superuser">
+    Create an admin account so you can log in to the Django admin panel at `/admin/`:
+
+    ```bash
+    python manage.py createsuperuser
+    ```
+
+    Follow the prompts to set a username, email address, and password.
+  </Step>
+
+  <Step title="Collect static files">
+    Run `collectstatic` to gather all static assets into the `productionfiles/` directory, where `whitenoise` will serve them:
+
+    ```bash
+    python manage.py collectstatic
+    ```
+
+    You only need to re-run this command when static files change.
+  </Step>
+
+  <Step title="Start the development server">
+    Start the Django development server:
+
+    ```bash
+    python manage.py runserver
+    ```
+
+    The app will be available at `http://127.0.0.1:8000/`. The Django admin panel is at `http://127.0.0.1:8000/admin/`.
+  </Step>
+</Steps>
+
+## Next steps
+
+- Review [Configuration](/deployment/configuration) to understand the settings you may need to adjust.
+- Review [Database setup](/deployment/database) for details on managed vs. unmanaged models and media file storage.

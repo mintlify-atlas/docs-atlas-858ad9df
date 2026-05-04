@@ -1,0 +1,79 @@
+---
+title: "How to Play the Barpedia Mixology Game — Full Guide"
+description: "Learn every mechanic in Barpedia's cocktail simulator: loading ingredients, filling the jigger, pouring into the glass, scoring, and rank thresholds."
+---
+
+The Mixology Game challenges you to prepare a cocktail by measuring and pouring ingredients with milliliter-level precision. Each round scores your attempt against the official recipe, then awards a rank from S to C. This page explains every mechanic so you can approach each cocktail with confidence.
+
+## Playing a round
+
+<Steps>
+  <Step title="Open the game and log in">
+    Navigate to `/juego/`. If you are not logged in, do so before starting — progress is only saved for authenticated users. Once loaded, Phaser fetches all available ingredients from `/api/ingredientes/` and renders a scrollable shelf of bottles at the top of the screen.
+  </Step>
+  <Step title="Choose an ingredient bottle">
+    The ingredient shelf shows all beverages that have a game image assigned. If there are more bottles than fit on screen, use the left (`◀`) and right (`▶`) arrow buttons at the edges of the shelf to scroll. Each click moves the shelf by two bottle positions (240 px) with a smooth easing animation.
+  </Step>
+  <Step title="Drag a bottle onto the jigger to fill it">
+    Drag a bottle downward until it overlaps the jigger in the center of the screen. While the bottle intersects the jigger, liquid fills at 1 ml per frame. Release the bottle when the jigger display reads your target amount. The jigger label shows current fill as `X / Y ml`.
+
+    You can only fill the jigger with one ingredient at a time. If the jigger already contains a different ingredient, dragging a new bottle over it has no effect until the jigger is emptied into the glass.
+  </Step>
+  <Step title="Flip the jigger to switch measurement sides (optional)">
+    Click the **Girar Jigger** button to toggle the jigger between its two sides:
+
+    | Side | Capacity |
+    |---|---|
+    | Large (default) | 60 ml |
+    | Small | 30 ml |
+
+    <Warning>
+      Flipping the jigger while it contains liquid empties it completely. The contents are lost — there is no undo. Flip before you start filling if you need the smaller side.
+    </Warning>
+  </Step>
+  <Step title="Drag the jigger into the glass to pour">
+    Drag the jigger down to the glass drop zone in the lower center of the screen and release. The jigger's contents are added to the glass and the jigger is reset to empty. You can pour the same ingredient multiple times; the amounts accumulate in the glass.
+  </Step>
+  <Step title="Repeat for each ingredient">
+    Fill, flip if needed, and pour for every ingredient the recipe calls for. Use the scroll arrows to reach bottles that are off-screen. The glass tracks the total milliliters of each ingredient poured so far.
+  </Step>
+  <Step title="Clear and start over if needed">
+    Click **Vaciar Vaso** (the red button) to empty the glass and reset `mezclaEnVaso` to zero. This does not reset the jigger — empty it manually by pouring into the glass first, or flip it to spill the contents before clearing the glass.
+  </Step>
+  <Step title="Submit your cocktail">
+    Click **Servir Coctel** when you are satisfied with the mix. The button briefly shows "Sirviendo..." while the game sends your measurements as a POST request to `/api/validar-coctel/<id>/`. A few moments later, a result dialog shows your score, rank, and updated level.
+  </Step>
+</Steps>
+
+## Scoring system
+
+Each ingredient in the official recipe is scored individually based on the absolute difference between your poured amount and the ideal amount.
+
+| Difference from ideal | Points awarded | Label |
+|---|---|---|
+| Exactly 0 ml | 100 | Perfect |
+| 1 – 5 ml | 85 | Excellent |
+| 6 – 15 ml | 50 | Passable |
+| More than 15 ml | 0 | Undrinkable |
+
+The per-ingredient scores are averaged, then penalties are applied:
+
+- **−30 points** for each ingredient you added that is not in the recipe.
+- **−20 points** if any required ingredient was completely omitted (0 ml poured).
+
+The final score cannot go below 0.
+
+<Note>
+Adding extra ingredients is penalized heavily. If you pour a spirit that is not part of the recipe, you lose 30 points regardless of how little you added. Stick to the listed ingredients.
+</Note>
+
+## Rank thresholds
+
+| Rank | Score required | Outcome |
+|---|---|---|
+| S | 90 or above | Master bartender |
+| A | 75 – 89 | Excellent preparation |
+| B | 60 – 74 | Passing — counts toward level progression |
+| C | Below 60 | Failed — no level progress |
+
+A rank of B or higher (score ≥ 60) is required to advance to the next level. See [Progression](/game/progression) for details on how leveling works.

@@ -1,0 +1,80 @@
+---
+title: "Cocktail Catalog: Browse and Manage Recipes"
+description: "Explore Barpedia's cocktail catalog. Each entry stores preparation instructions, sale price, required ingredients with ml quantities, and a game progression level."
+---
+
+The cocktail catalog is the heart of Barpedia. Every `Cocteles` record stores a complete recipe: the cocktail's name, step-by-step preparation instructions, its sale price, and a linked list of ingredients with precise milliliter quantities. Cocktails are browsable through the web interface and are also the central objects in the mixology game.
+
+## Data model
+
+The `Cocteles` model (`cocteles/models.py`) defines the following fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `id_coctel` | `AutoField` (PK) | Auto-incrementing primary key |
+| `nombre` | `CharField(100)` | Name of the cocktail |
+| `instrucciones` | `TextField` | Step-by-step preparation instructions |
+| `precio_venta` | `DecimalField(10, 2)` | Sale price of the cocktail |
+| `nivel_requerido` | `PositiveIntegerField` | Minimum player level needed to unlock this cocktail (default: `1`) |
+| `imagen_final` | `ImageField` | Final presentation image, stored under `game/assets/cocteles/` |
+| `ingredientes_juego` | `ManyToManyField` | Linked beverages via the `RecetaCoctel` through-table |
+
+### Ingredient quantities — RecetaCoctel
+
+Ingredient amounts are stored in the `RecetaCoctel` join table, which uses a composite primary key of `(id_coctel, id_bebida)`:
+
+| Field | Type | Description |
+|---|---|---|
+| `id_coctel` | FK → `Cocteles` | The parent cocktail |
+| `id_bebida` | FK → `Bebidas` | The ingredient beverage |
+| `cantidad_usada_ml` | `IntegerField` | Volume of this ingredient used, in millilitres |
+
+This design means the same beverage can appear in many cocktails at different quantities, and each cocktail can have an arbitrary number of ingredients.
+
+## URL routes
+
+<CardGroup cols={2}>
+  <Card title="Cocktail list" icon="list">
+    **`GET /cocteles/`**
+
+    Renders all cocktails from the database as a linked list. Each item links to its detail page at `detalles/<id_coctel>`.
+  </Card>
+  <Card title="Cocktail detail" icon="circle-info">
+    **`GET /cocteles/detalles/<id_coctel>`**
+
+    Renders the full record for a single cocktail, including its name and preparation instructions.
+  </Card>
+</CardGroup>
+
+The `detallescoctel` view fetches a single record with `Cocteles.objects.get(id_coctel=id_coctel)` and passes it to `detalles_coctel.html`, which displays the cocktail name and preparation steps.
+
+## Game progression integration
+
+<Info>
+  The `nivel_requerido` field ties every cocktail directly to the game's progression system. A player's current level is tracked in `ProgresoUsuario.nivel_actual`. The model method `ProgresoUsuario.puede_hacer_coctel(coctel)` returns `True` only when `nivel_actual >= coctel.nivel_requerido`.
+
+  When a player successfully prepares a cocktail in the game and scores ≥ 60 points, the system checks whether the completed cocktail matches the player's current maximum level. If it does, and the player has not yet reached the highest level available in the database, their level increments by one and is saved to `ProgresoUsuario`.
+</Info>
+
+This means adding a new cocktail with a higher `nivel_requerido` than any existing one automatically extends the game without any code changes.
+
+## Scoring system
+
+The `validar_coctel_juego` view (`POST /api/validar-coctel/<id_coctel>/`) evaluates a player's pour against the official `RecetaCoctel` recipe and returns a JSON score:
+
+| Score range | Rank |
+|---|---|
+| 90–100 | S |
+| 75–89 | A |
+| 60–74 | B |
+| < 60 | C |
+
+Penalties are applied for extra ingredients (+30 points deducted per unexpected ingredient) and for forgetting a required ingredient (−20 points).
+
+## Admin management
+
+Cocktails are managed via the Django admin panel. The `CoctelesAdmin` class exposes `id_coctel`, `nombre`, and `precio_venta` in the list display, making it straightforward to audit and price the catalog at a glance.
+
+<Tip>
+  When adding a new cocktail in the admin, set `nivel_requerido` intentionally. A value of `1` makes the cocktail available to all players from the start. Higher values gate the cocktail behind game progress.
+</Tip>

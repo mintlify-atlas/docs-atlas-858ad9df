@@ -1,0 +1,90 @@
+---
+title: "Cocktail page endpoints: list and detail views"
+description: "Reference for the Barpedia cocktail HTML endpoints. Documents the catalogue list route and single-cocktail detail route, with full model field descriptions."
+---
+
+The cocktail endpoints return server-rendered HTML pages populated from the `Cocteles` database model. Use these routes for browser navigation within the Barpedia web UI. For machine-readable cocktail data, see the [`GET /api/cocteles-disponibles/`](/api/game#get-apicocteles-disponibles) JSON endpoint.
+
+---
+
+## GET /cocteles/
+
+Returns an HTML page listing every cocktail in the database. The view fetches all `Cocteles` records and passes them to the `cocteles.html` template.
+
+**Response:** `200 OK` — HTML document containing the full cocktail catalogue.
+
+---
+
+## GET /cocteles/detalles/\{id\_coctel\}
+
+Returns an HTML detail page for a single cocktail identified by its primary key.
+
+### Path parameters
+
+<ParamField path="id_coctel" type="integer" required>
+  The primary key of the cocktail (`Cocteles.id_coctel`). Must be a positive integer matching an existing record. Returns a Django `DoesNotExist` exception (unhandled 500) if no matching record is found.
+</ParamField>
+
+**Response:** `200 OK` — HTML document with full cocktail details, ingredients, and preparation instructions.
+
+---
+
+## Cocteles model reference
+
+The following fields are available on every cocktail record rendered by these endpoints.
+
+<ResponseField name="id_coctel" type="integer" required>
+  Auto-incrementing primary key. Used as the path parameter in the detail route.
+</ResponseField>
+
+<ResponseField name="nombre" type="string" required>
+  Display name of the cocktail. Maximum 100 characters.
+</ResponseField>
+
+<ResponseField name="instrucciones" type="string">
+  Free-text preparation instructions. May be `null` if not yet entered.
+</ResponseField>
+
+<ResponseField name="precio_venta" type="decimal">
+  Recommended retail price. Up to 10 digits total with 2 decimal places. May be `null`.
+</ResponseField>
+
+<ResponseField name="nivel_requerido" type="integer" required>
+  Minimum player level required to unlock this cocktail in the game. Defaults to `1`.
+</ResponseField>
+
+<ResponseField name="imagen_final" type="string">
+  File path of the cocktail's final rendered image used in the game, stored under `game/assets/cocteles/`. May be `null` if no image has been uploaded.
+</ResponseField>
+
+<ResponseField name="ingredientes_juego" type="object[]">
+  Many-to-many relation to `Bebidas` through the `RecetaCoctel` join table.
+  <Expandable title="RecetaCoctel properties">
+    <ResponseField name="id_bebida" type="integer" required>
+      Foreign key referencing `Bebidas.id_bebida`.
+    </ResponseField>
+    <ResponseField name="cantidad_usada_ml" type="integer" required>
+      Volume of this ingredient required by the recipe, in millilitres. Used by the game's scoring engine to evaluate player accuracy.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Example
+
+Navigate to a cocktail detail page in a browser:
+
+```
+http://localhost:8000/cocteles/detalles/1
+```
+
+Or fetch the raw HTML from the command line:
+
+```bash
+curl http://localhost:8000/cocteles/detalles/1
+```
+
+<Note>
+  These endpoints return HTML, not JSON. If you need structured cocktail data for programmatic use, call [`GET /api/cocteles-disponibles/`](/api/game#get-apicocteles-disponibles) instead.
+</Note>

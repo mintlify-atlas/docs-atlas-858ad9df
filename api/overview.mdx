@@ -1,0 +1,65 @@
+---
+title: "Barpedia API reference: endpoints overview"
+description: "Complete reference for all Barpedia endpoints. Covers HTML page routes, JSON API endpoints, authentication requirements, and the base URL for local development."
+---
+
+Barpedia exposes two categories of endpoints: server-rendered HTML pages that power the web UI, and a small JSON API used by the in-browser cocktail game. All endpoints are served from the same Django application. For local development the base URL is `http://localhost:8000`.
+
+## Base URL
+
+```
+http://localhost:8000
+```
+
+All paths below are relative to this base URL. In production, replace the host and port with your deployed domain.
+
+## Authentication
+
+Most endpoints are public. The single exception is `POST /api/validar-coctel/<id_coctel>/`, which requires an authenticated Django session. Unauthenticated requests to that endpoint receive a `302` redirect to the login page.
+
+<Info>
+  Django uses cookie-based session authentication. To call the validation endpoint from a script or external client you must first obtain a valid `sessionid` cookie and a CSRF token by logging in through the web UI or a login endpoint.
+</Info>
+
+## HTML page endpoints
+
+These routes return full HTML documents rendered by Django templates. They are intended for browser navigation, not programmatic consumption.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/` | Main landing page |
+| `GET` | `/cocteles/` | Cocktail catalogue |
+| `GET` | `/cocteles/detalles/<id_coctel>` | Single cocktail detail |
+| `GET` | `/bebidas/` | Beverage catalogue |
+| `GET` | `/bebidas/detalles/<id_bebida>` | Single beverage detail |
+| `GET` | `/glosario/` | Bartending glossary |
+| `GET` | `/cristaleria/` | Glassware reference |
+| `GET` | `/about/` | About Barpedia |
+| `GET` | `/juego/` | Interactive cocktail game |
+
+## JSON API endpoints
+
+These routes return `application/json` responses and are consumed by the Phaser.js game client. They follow a simple, consistent structure without pagination or versioning.
+
+| Method | Path | Auth required | Description |
+|--------|------|---------------|-------------|
+| `GET` | `/api/ingredientes/` | No | List beverages that have a game sprite assigned |
+| `GET` | `/api/cocteles-disponibles/` | No | List all cocktails |
+| `POST` | `/api/validar-coctel/<id_coctel>/` | Yes | Validate a player's cocktail mix and return a score |
+
+## Explore the API
+
+<CardGroup cols={2}>
+  <Card title="Cocktails" icon="martini-glass" href="/api/cocktails">
+    HTML page routes for the cocktail catalogue and individual cocktail detail views, including model field reference.
+  </Card>
+  <Card title="Beverages" icon="bottle-water" href="/api/beverages">
+    HTML page routes for the beverage catalogue and individual beverage detail views, including model field reference.
+  </Card>
+  <Card title="Game API" icon="gamepad" href="/api/game">
+    JSON API endpoints used by the in-browser game: ingredient list, cocktail list, and cocktail mix validation with scoring.
+  </Card>
+  <Card title="Source code" icon="code" href="https://github.com/Alejandro-d-r/Barpedia">
+    Browse the Django views, models, and URL configuration that back every endpoint documented here.
+  </Card>
+</CardGroup>

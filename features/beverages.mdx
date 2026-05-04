@@ -1,0 +1,80 @@
+---
+title: "Beverage Catalog: Ingredients and Stock Tracking"
+description: "Discover how Barpedia models individual beverages, their alcoholic type classification, bottle stock levels, and game sprite images for the mixology game."
+---
+
+Beverages (`Bebidas`) are the raw ingredients that make up every cocktail in Barpedia. Each beverage record captures its name, the type of spirit or mixer it is, how large a bottle is, how many bottles are in stock, and an optional image used by the mixology game engine. Beverages are browsable through the catalog and are referenced by cocktail recipes via the `RecetaCoctel` table.
+
+## Data models
+
+### Bebidas
+
+| Field | Type | Description |
+|---|---|---|
+| `id_bebida` | `AutoField` (PK) | Auto-incrementing primary key |
+| `nombre` | `CharField(100)` | Name of the beverage |
+| `id_tipo` | FK → `Tipo` | Category and alcoholic classification |
+| `volumen_botella_ml` | `IntegerField` | Volume of a single bottle in millilitres |
+| `stock_botellas` | `DecimalField(8, 2)` | Number of bottles currently in stock |
+| `imagen_game` | `ImageField` | Sprite image for the game, stored under `game/assets/bebidas/` |
+
+### Tipo — beverage type classification
+
+Every beverage belongs to exactly one `Tipo` record, which groups beverages into named categories and records whether the category is alcoholic:
+
+| Field | Type | Description |
+|---|---|---|
+| `id_tipo` | `AutoField` (PK) | Auto-incrementing primary key |
+| `nombre` | `CharField(50)` | Category name (e.g. "Ron", "Jugo", "Licor") |
+| `es_alcoholico` | `BooleanField` | `True` for spirits and liqueurs; `False` for mixers, juices, and syrups |
+
+<Note>
+  `es_alcoholico` can be `null` in the database (`blank=True, null=True`). Handle this case in templates and queries — the beverage list template already guards against it with a `{% if x.id_tipo.es_alcoholico %}` check.
+</Note>
+
+## URL routes
+
+<CardGroup cols={2}>
+  <Card title="Beverage list" icon="list">
+    **`GET /bebidas/`**
+
+    Renders a table of all beverages showing name, type name, and whether the type is alcoholic. Data is fetched with `Bebidas.objects.all()`, which also pulls related `Tipo` data via the FK.
+  </Card>
+  <Card title="Beverage detail" icon="circle-info">
+    **`GET /bebidas/detalles/<id_bebida>`**
+
+    Renders the full record for a single beverage. Data is fetched with `Bebidas.objects.get(id_bebida=id_bebida)`.
+  </Card>
+</CardGroup>
+
+## Stock management
+
+The `stock_botellas` field tracks how many bottles of a given beverage are available. It is stored as a decimal to support fractional bottle counts (for example, `0.5` representing a half-used bottle).
+
+<Tip>
+  Use the Django admin to adjust `stock_botellas` as inventory changes. Future automation could hook into `RecetaCoctel.cantidad_usada_ml` to decrement stock automatically when a cocktail is prepared.
+</Tip>
+
+## Game sprite images
+
+The `imagen_game` field stores a path to a PNG or image file used by the Phaser.js game engine to render ingredient bottles on the play screen.
+
+The `obtener_ingredientes_juego` API view (`GET /api/ingredientes/`) returns a JSON list of all beverages that have an image assigned:
+
+```json
+{
+  "bebidas": [
+    {
+      "id": 1,
+      "nombre": "Ron Blanco",
+      "imagen_url": "/media/game/assets/bebidas/ron.png"
+    }
+  ]
+}
+```
+
+Only beverages with a non-null `imagen_game` are included in this response, so beverages without a sprite are automatically hidden from the game interface without any extra filtering logic.
+
+<Info>
+  To add a new ingredient to the game, upload an image via the Django admin. As soon as `imagen_game` is saved, the beverage will appear in the game's ingredient tray on the next page load — no code changes required.
+</Info>

@@ -1,0 +1,105 @@
+---
+title: "Database setup and models for Barpedia"
+description: "How to configure PostgreSQL for Barpedia, run migrations, and understand managed versus unmanaged Django models and media file storage."
+---
+
+Barpedia uses PostgreSQL as its only supported database backend. The connection is configured via the `DATABASE_URL` environment variable, which `settings.py` parses using Python's `urllib.parse` module. This page explains how to run migrations, what tables Django manages, and which tables you must create manually.
+
+## Connecting to PostgreSQL
+
+Set the `DATABASE_URL` variable in your `.env` file before running any management commands:
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DBNAME"
+```
+
+Django will fail to start without a valid `DATABASE_URL`. The port is hardcoded to `5432` in `settings.py`, so make sure your PostgreSQL instance listens on that port (or update the setting).
+
+## Running migrations
+
+Apply all pending migrations to create managed tables in your database:
+
+```bash
+python manage.py migrate
+```
+
+Run this command after cloning the repository for the first time, and after pulling changes that include new migration files.
+
+## Managed models
+
+Django creates and migrates the following tables automatically:
+
+| Model | Table | Description |
+|---|---|---|
+| `Bebidas` | `bebidas` | Beverage records, including game asset image paths. |
+| `Cocteles` | `cocteles` | Cocktail records with instructions, price, and required game level. |
+| `ProgresoUsuario` | `progreso_usuario` | Tracks the current game level for each authenticated user. |
+
+These models have `managed = True` in their `Meta` class, so `migrate` will create, alter, and drop their tables as migrations evolve.
+
+## Unmanaged models
+
+<Note>
+  Unmanaged models (`managed = False`) tell Django to use an existing table but never create, alter, or drop it through migrations. You are responsible for creating and maintaining these tables outside of Django's migration system.
+</Note>
+
+Two models in `cocteles/models.py` are unmanaged. Their tables must exist in the database before you run the application:
+
+| Model | Table | Description |
+|---|---|---|
+| `Tipo` | `tipo` | Beverage type records (e.g. spirit, mixer). Referenced by `Bebidas` as a foreign key. |
+| `RecetaCoctel` | `receta_coctel` | Junction table linking cocktails to their ingredient beverages with quantity. Uses a composite primary key (`id_coctel`, `id_bebida`). |
+
+Create these tables in PostgreSQL before running the app or importing data. A minimal schema for each:
+
+```sql
+-- Beverage types
+CREATE TABLE tipo (
+    id_tipo     SERIAL PRIMARY KEY,
+    nombre      VARCHAR(50) NOT NULL,
+    es_alcoholico BOOLEAN
+);
+
+-- Cocktail recipes (composite primary key)
+CREATE TABLE receta_coctel (
+    id_coctel        INTEGER NOT NULL REFERENCES cocteles(id_coctel),
+    id_bebida        INTEGER NOT NULL REFERENCES bebidas(id_bebida),
+    cantidad_usada_ml INTEGER NOT NULL,
+    PRIMARY KEY (id_coctel, id_bebida)
+);
+```
+
+Run the `CREATE TABLE` statements for unmanaged tables before running `python manage.py migrate`, since `Bebidas` has a foreign key to `tipo`.
+
+## Model relationships
+
+The data model is structured as follows:
+
+- `Tipo` classifies each `Bebidas` record (one `Bebidas` → one `Tipo`).
+- `Cocteles` links to many `Bebidas` through the `RecetaCoctel` junction table, which also stores the quantity of each beverage used (in millilitres).
+- `ProgresoUsuario` is a one-to-one extension of Django's built-in `User` model, storing the player's current game level.
+
+## Media file storage
+
+Uploaded images are stored in the `media/` directory under `MEDIA_ROOT` (`os.path.join(BASE_DIR, 'media')`). Each model field defines its own upload subdirectory:
+
+| Model field | Upload path |
+|---|---|
+| `Bebidas.imagen_game` | `media/game/assets/bebidas/` |
+| `Cocteles.imagen_final` | `media/game/assets/cocteles/` |
+
+Both fields are optional (`null=True, blank=True`), so records can be created without images. Upload images through the Django admin panel at `/admin/` after creating the relevant records.
+
+In production, configure your web server or a storage backend (such as S3) to serve files from `MEDIA_ROOT` at the `/media/` URL prefix. Django's built-in development server handles this automatically, but it is not intended for production use.
+
+## Admin data entry
+
+Use the Django admin panel at `/admin/` to manage data after deployment. The registered models and their displayed columns are:
+
+| Model | Admin columns |
+|---|---|
+| `Cocteles` | `id_coctel`, `nombre`, `precio_venta` |
+| `Bebidas` | `id_bebida`, `nombre`, `id_tipo`, `volumen_botella_ml` |
+| `Tipo` | `id_tipo`, `nombre`, `es_alcoholico` |
+
+Add `Tipo` entries first, since `Bebidas` requires a valid `id_tipo` foreign key. Then add `Bebidas` records before creating `Cocteles` entries that reference them via `RecetaCoctel`.

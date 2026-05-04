@@ -1,0 +1,89 @@
+---
+title: "Beverage page endpoints: list and detail views"
+description: "Reference for Barpedia's beverage HTML endpoints: the catalogue list and detail routes, with full Bebidas and Tipo model field descriptions."
+---
+
+The beverage endpoints return server-rendered HTML pages populated from the `Bebidas` database model. Use these routes for browser navigation within the Barpedia web UI. For machine-readable beverage data used by the game, see the [`GET /api/ingredientes/`](/api/game#get-apiingredientes) JSON endpoint, which returns only beverages that have a game sprite assigned.
+
+---
+
+## GET /bebidas/
+
+Returns an HTML page listing every beverage in the database. The view fetches all `Bebidas` records and passes them to the `bebidas.html` template.
+
+**Response:** `200 OK` — HTML document containing the full beverage catalogue.
+
+---
+
+## GET /bebidas/detalles/\{id\_bebida\}
+
+Returns an HTML detail page for a single beverage identified by its primary key.
+
+### Path parameters
+
+<ParamField path="id_bebida" type="integer" required>
+  The primary key of the beverage (`Bebidas.id_bebida`). Must be a positive integer matching an existing record. Returns a Django `DoesNotExist` exception (unhandled 500) if no matching record is found.
+</ParamField>
+
+**Response:** `200 OK` — HTML document with full beverage details including type, volume, and stock information.
+
+---
+
+## Bebidas model reference
+
+The following fields are available on every beverage record rendered by these endpoints.
+
+<ResponseField name="id_bebida" type="integer" required>
+  Auto-incrementing primary key. Used as the path parameter in the detail route.
+</ResponseField>
+
+<ResponseField name="nombre" type="string" required>
+  Display name of the beverage. Maximum 100 characters.
+</ResponseField>
+
+<ResponseField name="id_tipo" type="object" required>
+  Foreign key to the `Tipo` model, representing the beverage category.
+  <Expandable title="Tipo properties">
+    <ResponseField name="id_tipo" type="integer" required>
+      Auto-incrementing primary key of the beverage type.
+    </ResponseField>
+    <ResponseField name="nombre" type="string" required>
+      Name of the beverage type (e.g., "Spirit", "Liqueur", "Juice"). Maximum 50 characters.
+    </ResponseField>
+    <ResponseField name="es_alcoholico" type="boolean">
+      Whether this beverage type is alcoholic. May be `null` if not classified.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="volumen_botella_ml" type="integer" required>
+  Standard bottle volume in millilitres (e.g., `700` for a standard spirit bottle).
+</ResponseField>
+
+<ResponseField name="stock_botellas" type="decimal">
+  Current stock in number of bottles. Up to 8 digits total with 2 decimal places. May be `null` if stock is not tracked for this item.
+</ResponseField>
+
+<ResponseField name="imagen_game" type="string">
+  File path of the beverage sprite used in the cocktail game, stored under `game/assets/bebidas/`. `null` if no game image has been uploaded. Only beverages with this field set appear in the [`GET /api/ingredientes/`](/api/game#get-apiingredientes) response.
+</ResponseField>
+
+---
+
+## Example
+
+Navigate to a beverage detail page in a browser:
+
+```
+http://localhost:8000/bebidas/detalles/1
+```
+
+Or fetch the raw HTML from the command line:
+
+```bash
+curl http://localhost:8000/bebidas/detalles/1
+```
+
+<Note>
+  These endpoints return HTML, not JSON. If you need structured beverage data for programmatic use — for example, to populate the game's ingredient selector — call [`GET /api/ingredientes/`](/api/game#get-apiingredientes) instead.
+</Note>

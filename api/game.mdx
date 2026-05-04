@@ -1,0 +1,216 @@
+---
+title: "Game JSON API: ingredients, cocktails, and scoring"
+description: "Reference for Barpedia's three game JSON endpoints: GET /api/ingredientes/, GET /api/cocteles-disponibles/, and POST /api/validar-coctel/ with scoring details."
+---
+
+The game API consists of three JSON endpoints consumed by the Phaser.js in-browser cocktail game. Two endpoints are public and return reference data. The third requires authentication and evaluates a player's cocktail mix, returning a numeric score, a rank, and the player's updated level.
+
+All responses use `Content-Type: application/json`.
+
+---
+
+## GET /api/ingredientes/
+
+Returns the list of beverages that have a game sprite (`imagen_game`) assigned. The game uses this list to populate the ingredient tray on screen.
+
+Beverages without an `imagen_game` value are excluded from the response, so not every record in the `Bebidas` table will appear here.
+
+### Response fields
+
+<ResponseField name="bebidas" type="object[]" required>
+  Array of beverage objects available in the game.
+  <Expandable title="bebida properties">
+    <ResponseField name="id" type="integer" required>
+      Primary key of the beverage (`Bebidas.id_bebida`). Used as the key when submitting a mix to `POST /api/validar-coctel/<id_coctel>/`.
+    </ResponseField>
+    <ResponseField name="nombre" type="string" required>
+      Display name of the beverage (e.g., `"Ron"`).
+    </ResponseField>
+    <ResponseField name="imagen_url" type="string" required>
+      Media-root-relative URL of the beverage game sprite (e.g., `"/media/game/assets/bebidas/ron.png"`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example response
+
+```json
+{
+  "bebidas": [
+    {
+      "id": 1,
+      "nombre": "Ron",
+      "imagen_url": "/media/game/assets/bebidas/ron.png"
+    },
+    {
+      "id": 4,
+      "nombre": "Jugo de Lima",
+      "imagen_url": "/media/game/assets/bebidas/lima.png"
+    }
+  ]
+}
+```
+
+---
+
+## GET /api/cocteles-disponibles/
+
+Returns the list of all cocktails in the database. The game uses this list to present the target cocktail for the current round.
+
+### Response fields
+
+<ResponseField name="cocteles" type="object[]" required>
+  Array of all cocktail objects.
+  <Expandable title="coctel properties">
+    <ResponseField name="id" type="integer" required>
+      Primary key of the cocktail (`Cocteles.id_coctel`). Used as the path parameter when submitting a mix to `POST /api/validar-coctel/<id_coctel>/`.
+    </ResponseField>
+    <ResponseField name="nombre" type="string" required>
+      Display name of the cocktail (e.g., `"Mojito"`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example response
+
+```json
+{
+  "cocteles": [
+    {
+      "id": 1,
+      "nombre": "Mojito"
+    },
+    {
+      "id": 2,
+      "nombre": "Daiquiri"
+    }
+  ]
+}
+```
+
+---
+
+## POST /api/validar-coctel/\{id\_coctel\}/
+
+Validates a player's cocktail mix against the official recipe stored in `RecetaCoctel`. Returns a numeric score, a letter rank, and the player's current level after any level-up that may have occurred.
+
+<Warning>
+  This endpoint requires an authenticated Django session. Unauthenticated requests receive a `302` redirect to the login page. Include a valid `sessionid` cookie and a `X-CSRFToken` header with every request.
+</Warning>
+
+### Path parameters
+
+<ParamField path="id_coctel" type="integer" required>
+  The primary key of the cocktail being validated. Must match an existing `Cocteles` record that has at least one `RecetaCoctel` entry.
+</ParamField>
+
+### Request body
+
+The request body must be valid JSON with `Content-Type: application/json`.
+
+<ParamField body="ingredientes" type="object" required>
+  A mapping of beverage IDs to the volume poured by the player in millilitres. Keys are the string representation of `id_bebida`; values are integers representing ml. Omit an ingredient entirely or set its value to `0` to indicate it was not added.
+
+  **Example:** `{"1": 60, "4": 30}` — 60 ml of beverage 1, 30 ml of beverage 4.
+</ParamField>
+
+### Scoring logic
+
+The engine evaluates each ingredient in the official recipe independently, then applies penalties.
+
+**Per-ingredient points:**
+
+| Difference from ideal (ml) | Points awarded |
+|---------------------------|----------------|
+| Exactly 0 | 100 — perfect |
+| 1 – 5 | 85 — excellent |
+| 6 – 15 | 50 — passable |
+| > 15 | 0 — undrinkable |
+
+**Penalties applied to the average:**
+
+- **−30 points** per extra ingredient included by the player that does not appear in the recipe.
+- **−20 points** if any required ingredient was omitted (poured 0 ml).
+
+**Final score formula:**
+
+```
+final = (sum_of_ingredient_points / ingredient_count) − (extra_ingredients × 30) − (skipped ? 20 : 0)
+final = max(0, final)
+```
+
+**Ranks:**
+
+| Score | Rank |
+|-------|------|
+| ≥ 90 | S |
+| ≥ 75 | A |
+| ≥ 60 | B |
+| < 60 | C |
+
+**Approval threshold:** a final score of 60 or above counts as a pass (`"exito": true`).
+
+**Level progression:** when a player passes a cocktail whose `nivel_requerido` equals their current level, and their current level is below the maximum level of any cocktail in the database, their level increments by one.
+
+### Response fields
+
+<ResponseField name="exito" type="boolean" required>
+  `true` if the player's final score is 60 or above; `false` otherwise.
+</ResponseField>
+
+<ResponseField name="puntuacion" type="integer" required>
+  Final score rounded to the nearest integer, clamped to a minimum of `0`.
+</ResponseField>
+
+<ResponseField name="rango" type="string" required>
+  Letter rank: `"S"`, `"A"`, `"B"`, or `"C"`.
+</ResponseField>
+
+<ResponseField name="nuevo_nivel" type="integer" required>
+  The player's current level after this submission. If the mix was approved (`exito: true`), this reflects the player's current level (which may have incremented). If the mix was not approved, this always returns `1` — the progression record is not read for failing submissions.
+</ResponseField>
+
+### Example
+
+```bash
+curl -X POST http://localhost:8000/api/validar-coctel/1/ \
+  -H "Content-Type: application/json" \
+  -H "X-CSRFToken: <your-csrf-token>" \
+  --cookie "sessionid=<your-session-id>" \
+  -d '{"ingredientes": {"1": 60, "4": 30}}'
+```
+
+**Success response — 200 OK:**
+
+```json
+{
+  "exito": true,
+  "puntuacion": 85,
+  "rango": "A",
+  "nuevo_nivel": 2
+}
+```
+
+**Failing mix response — 200 OK:**
+
+```json
+{
+  "exito": false,
+  "puntuacion": 42,
+  "rango": "C",
+  "nuevo_nivel": 1
+}
+```
+
+### Error responses
+
+| Status | Body | Cause |
+|--------|------|-------|
+| `302` | HTML redirect | User is not authenticated |
+| `400` | `{"error": "Datos inválidos"}` | Request body is not valid JSON |
+| `404` | `{"error": "Receta no encontrada"}` | No `RecetaCoctel` rows exist for the given `id_coctel` |
+| `405` | `{"error": "Solo método POST permitido"}` | Request method is not `POST` |
+
+<Note>
+  A `404` response indicates that the cocktail either does not exist or exists in the `Cocteles` table but has no recipe rows in `RecetaCoctel`. Both cases return the same error body.
+</Note>

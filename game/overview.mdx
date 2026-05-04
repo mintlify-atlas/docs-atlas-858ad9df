@@ -1,0 +1,38 @@
+---
+title: "Mixology Game Overview — Barpedia Cocktail Simulator"
+description: "Discover Barpedia's interactive cocktail simulator: a Phaser.js 3 game powered by Django REST APIs that tests your real mixology knowledge."
+---
+
+The Mixology Game is an interactive cocktail simulator built directly into Barpedia. Rather than reading about drinks, you prepare them — measuring each ingredient into a jigger, pouring it into a glass, and submitting your creation for scoring against the official recipe. It is the hands-on complement to the encyclopedia, turning cocktail knowledge into a skill you can practice and improve.
+
+The game lives at `/juego/` and loads entirely in the browser using [Phaser.js 3.55.2](https://phaser.io/). Ingredient data and recipe validation are handled by a Django REST API, so the game reflects the same beverage database that powers the rest of Barpedia.
+
+## How it fits into Barpedia
+
+Every cocktail in the encyclopedia has a `nivel_requerido` (required level). The game enforces this: you can only attempt cocktails that match your current level. Preparing a cocktail successfully raises your level, progressively unlocking more complex recipes. This means the game rewards genuine understanding of proportions and ingredients, not just guessing.
+
+## Technical architecture
+
+| Layer | Technology | Role |
+|---|---|---|
+| Game engine | Phaser.js 3.55.2 | Rendering, drag-and-drop, animations |
+| Ingredient data | `GET /api/ingredientes/` | Returns beverages with `imagen_game` set |
+| Recipe validation | `POST /api/validar-coctel/<id>/` | Scores the player's mix against the ideal recipe |
+| Progression | `ProgresoUsuario` Django model | Persists `nivel_actual` per user account |
+
+## Login requirement
+
+<Note>
+You must be logged in to submit a cocktail and save your progress. The validation endpoint is protected by Django's `@login_required` decorator. You can still open the game while logged out, but submitting will return a redirect to the login page.
+</Note>
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="How to play" icon="gamepad" href="/game/how-to-play">
+    Step-by-step instructions for using the jigger, pouring into the glass, and submitting your cocktail.
+  </Card>
+  <Card title="Progression system" icon="trophy" href="/game/progression">
+    Learn how levels work, what each rank means, and how completing cocktails unlocks new challenges.
+  </Card>
+</CardGroup>

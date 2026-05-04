@@ -1,0 +1,75 @@
+---
+title: "Mixology Game Progression — Levels, Ranks, and Unlocks"
+description: "Understand Barpedia's level system: how ProgresoUsuario tracks your rank, when cocktails unlock, and what scores you need to advance."
+---
+
+The Mixology Game uses a level-based progression system to structure the cocktail catalog from accessible recipes to complex, multi-ingredient preparations. Your current level is stored server-side in the `ProgresoUsuario` model, tied to your Barpedia account, and persists across sessions and devices.
+
+## How levels work
+
+Every cocktail in the database has a `nivel_requerido` field — a positive integer indicating the minimum player level needed to attempt it. The `ProgresoUsuario` model stores a single `nivel_actual` value per user, starting at 1 when the account is created.
+
+The `puede_hacer_coctel` method on `ProgresoUsuario` captures the core rule:
+
+```python models.py
+def puede_hacer_coctel(self, coctel):
+    return self.nivel_actual >= coctel.nivel_requerido
+```
+
+You can attempt any cocktail whose `nivel_requerido` is less than or equal to your current level. Cocktails at higher levels remain locked until you progress.
+
+## How to level up
+
+Leveling up requires two conditions to be met simultaneously when you submit a cocktail:
+
+1. Your final score is **60 or above** (rank B, A, or S).
+2. The cocktail's `nivel_requerido` **exactly matches** your current level.
+
+If both conditions are true, your `nivel_actual` increments by 1 — provided you have not already reached the maximum level in the game (determined by the highest `nivel_requerido` across all cocktails in the database).
+
+<Tip>
+Grinding an easy cocktail repeatedly will not advance your level indefinitely. Level-ups only trigger when the cocktail's required level matches your current level exactly. Once you pass that cocktail, you need to find and complete one at the next level up.
+</Tip>
+
+## Rank thresholds
+
+Ranks are assigned after every submission based on your final calculated score.
+
+| Rank | Score range | Advances level? |
+|---|---|---|
+| S | 90 – 100 | Yes |
+| A | 75 – 89 | Yes |
+| B | 60 – 74 | Yes |
+| C | 0 – 59 | No |
+
+Only ranks S, A, and B count as passing. Rank C means the cocktail is rejected and no progress is saved.
+
+## Score calculation summary
+
+Your score is the average of per-ingredient points, minus any penalties:
+
+- Each ingredient scored 0 – 100 based on how closely you matched the ideal volume.
+- **−30 points** per extra ingredient added that does not belong in the recipe.
+- **−20 points** if any required ingredient was completely skipped.
+- Minimum final score is 0 — penalties cannot push you below zero.
+
+For the full breakdown of per-ingredient point values, see [How to play — Scoring system](/game/how-to-play#scoring-system).
+
+## Progress persistence
+
+<Note>
+Progress is only saved if you are logged in when you submit. If you complete a cocktail while logged out, the score and rank are shown in the result dialog but `ProgresoUsuario` is not updated. Log in before playing to ensure your level advances.
+</Note>
+
+Your `nivel_actual` is fetched and returned as `nuevo_nivel` in every validation response, so the result dialog always reflects your current saved level after the submission is processed.
+
+## Progression example
+
+Suppose the game has cocktails at levels 1, 2, and 3:
+
+1. You start at level 1. Only level-1 cocktails are available.
+2. You prepare a Daiquiri (level 1) and score 78 — rank A. Your level advances to 2.
+3. Mojito (level 2) is now unlocked. Level-1 cocktails remain playable but no longer advance your level.
+4. You attempt the Mojito and score 55 — rank C. Level stays at 2.
+5. You retry and score 65 — rank B. Your level advances to 3.
+6. Level-3 cocktails unlock. You have reached the progression tier for the most complex recipes in the catalog.

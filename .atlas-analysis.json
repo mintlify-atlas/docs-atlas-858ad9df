@@ -1,0 +1,67 @@
+{
+  "projectType": "saas",
+  "projectName": "Barpedia",
+  "projectDescription": "A web-based cocktail encyclopedia built with Django, featuring cocktail and beverage recipes, a bar glossary, glassware guide, and an interactive mixology simulation game.",
+  "theme": "almond",
+  "primaryColor": "#8B2252",
+  "lightColor": "#F5E6EE",
+  "darkColor": "#3D0E24",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Core Features",
+            "pages": ["features/cocktails", "features/beverages", "features/glassware", "features/glossary"]
+          },
+          {
+            "group": "Mixology Game",
+            "pages": ["game/overview", "game/how-to-play", "game/progression"]
+          },
+          {
+            "group": "Deployment",
+            "pages": ["deployment/setup", "deployment/configuration", "deployment/database"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Endpoints",
+            "pages": ["api/overview", "api/cocktails", "api/beverages", "api/game"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Cocktail encyclopedia with detailed recipes and instructions",
+    "Comprehensive beverage catalog (alcoholic and non-alcoholic)",
+    "Glassware guide with visual references",
+    "Bar terminology glossary",
+    "Interactive cocktail mixing simulation game (Phaser.js)",
+    "User progression and level system",
+    "Score ranking system (S/A/B/C ranks)",
+    "Django admin panel for content management",
+    "PostgreSQL database backend",
+    "REST API for game ingredients and cocktail validation"
+  ],
+  "publicApiSurface": [
+    "GET /cocteles/ — List all cocktails",
+    "GET /cocteles/detalles/<id_coctel> — Cocktail detail page",
+    "GET /bebidas/ — List all beverages",
+    "GET /bebidas/detalles/<id_bebida> — Beverage detail page",
+    "GET /glosario/ — Bar glossary",
+    "GET /cristaleria/ — Glassware guide",
+    "GET /juego/ — Cocktail mixing game",
+    "GET /api/ingredientes/ — Fetch game ingredient list with images",
+    "GET /api/cocteles-disponibles/ — Fetch available cocktails list",
+    "POST /api/validar-coctel/<id_coctel>/ — Validate cocktail mix and return score"
+  ]
+}

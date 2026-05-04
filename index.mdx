@@ -1,133 +1,50 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "Barpedia: Your Complete Cocktail Encyclopedia"
+description: "Barpedia is a web-based cocktail encyclopedia with recipes, beverage guides, glassware references, bar terminology, and an interactive mixology simulation game."
 ---
 
-## Setting up
+Barpedia is a comprehensive cocktail knowledge platform built with Django and PostgreSQL. Whether you're looking up a classic recipe, exploring ingredients, learning bar terminology, or testing your skills in the interactive mixology game, Barpedia covers every aspect of the cocktail craft.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn what Barpedia offers and how to navigate its features
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get Barpedia running locally in minutes
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Cocktail Encyclopedia" icon="martini-glass" href="/features/cocktails">
+    Browse cocktail recipes with detailed instructions and ingredients
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Beverages Catalog" icon="bottle-water" href="/features/beverages">
+    Explore alcoholic and non-alcoholic beverages with stock information
   </Card>
-</Columns>
+  <Card title="Mixology Game" icon="gamepad" href="/game/overview">
+    Play the interactive cocktail simulator powered by Phaser.js
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Integrate with Barpedia's REST API endpoints
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+## What's inside Barpedia
 
-Everything you need to create world-class documentation.
+Barpedia organizes cocktail knowledge into four main sections, all backed by a live PostgreSQL database:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<Steps>
+  <Step title="Browse the encyclopedia">
+    Navigate to **Cocktails** or **Beverages** to explore the full catalog. Each entry includes recipes, ingredient quantities in milliliters, and preparation instructions.
+  </Step>
+  <Step title="Learn bar fundamentals">
+    Use the **Glossary** for bar terminology and the **Glassware** guide to match the right vessel to any drink.
+  </Step>
+  <Step title="Play the mixology game">
+    Head to the **Game** section and put your knowledge to the test. Drag ingredients into the jigger, pour into the glass, and get scored on precision — earning ranks from C up to S.
+  </Step>
+  <Step title="Advance through levels">
+    Each correct cocktail you prepare unlocks higher-difficulty recipes. Progress is saved per user account so you can pick up where you left off.
+  </Step>
+</Steps>
 
-## Make your content agent ready
-
-Make your docs work for humans and AI agents alike.
-
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  Barpedia is built with Django 6, PostgreSQL, and Phaser.js for the game engine. The REST API powers the game's ingredient and validation system.
+</Note>
